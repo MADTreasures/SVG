@@ -6,7 +6,7 @@
     <string name="empty_body">Flächen und glatte Kurven statt Pixel – scharf in jeder Grösse. Alles wird direkt auf dem Gerät berechnet.</string>
     <string name="pick_image">Bild auswählen</string>
     <string name="pick_file">Dateien durchsuchen</string>
-    <string name="empty_hint">Tipp: Du kannst ein Bild auch aus der Galerie direkt mit Vektor teilen.</string>
+    <string name="empty_hint">Tipp: Du kannst ein Bild auch aus der Galerie direkt mit Vectorise teilen.</string>
 
     <string name="mode_compare">Vergleich</string>
     <string name="mode_vector">SVG</string>

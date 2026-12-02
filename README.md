@@ -1,6 +1,6 @@
-# Vektor – Bild → SVG für Android
+# Vectorise – Bild → SVG für Android
 
-Vektor wandelt jedes Bild (PNG, JPEG, WebP …) direkt auf dem Gerät in ein sauberes
+Vectorise wandelt jedes Bild (PNG, JPEG, WebP …) direkt auf dem Gerät in ein sauberes
 SVG um: **Flächen mit glatten Bézier-Kurven statt Pixel**, beliebig skalierbar.
 Es wird nichts hochgeladen; die App braucht keine Berechtigungen und kein Internet.
 
@@ -10,7 +10,7 @@ CPU-Kerne nutzt.
 
 ## Funktionen
 
-- Bild aus Galerie oder Dateien wählen – oder aus einer anderen App mit Vektor **teilen**
+- Bild aus Galerie oder Dateien wählen – oder aus einer anderen App mit Vectorise **teilen**
 - Vorher/Nachher-Ansicht mit Schieberegler, Zoom (Pinch, Doppeltipp) bis in die Kurven
 - Vorgaben: Illustration, Foto, Logo/Grafik, Maximales Detail
 - Regler: Detailgrad, Kurvenglättung, Rauschfilter, Arbeitsauflösung
@@ -51,7 +51,7 @@ cd engine && cargo test --release     # Engine-Tests
 ```
 
 Gradle ruft `cargo ndk` selbst auf (Task `cargoNdkBuild`). Jeder Push baut die APK
-ausserdem über GitHub Actions (Artefakt `vektor-apk`).
+ausserdem über GitHub Actions (Artefakt `vectorise-apk`).
 
 Kommandozeile zum Ausprobieren am Rechner:
 

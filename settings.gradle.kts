@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Vektor"
+rootProject.name = "Vectorise"
 include(":app")

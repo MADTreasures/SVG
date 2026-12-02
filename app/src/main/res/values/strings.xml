@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Vektor</string>
+    <string name="app_name">Vectorise</string>
     <string name="share_target_label">Convert to SVG</string>
 
     <string name="empty_title">Turn any image into a clean SVG</string>
     <string name="empty_body">Shapes and smooth curves instead of pixels – sharp at every size. Everything is computed on this device.</string>
     <string name="pick_image">Choose image</string>
     <string name="pick_file">Browse files</string>
-    <string name="empty_hint">Tip: you can also share an image from your gallery straight to Vektor.</string>
+    <string name="empty_hint">Tip: you can also share an image from your gallery straight to Vectorise.</string>
 
     <string name="mode_compare">Compare</string>
     <string name="mode_vector">SVG</string>
