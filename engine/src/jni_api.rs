@@ -6,7 +6,7 @@ use jni::sys::{jbyteArray, jint};
 use jni::JNIEnv;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-/// `params`: [detail, smoothness, denoise, gradients, stacked, gap, cornerDeg, premultiplied]
+/// `params`: [detail, smoothness, denoise, gradients, stacked, gap, cornerDeg, premultiplied, upscaleTo]
 /// `stats` (out, length >= 6): [paths, nodes, gradients, bytes, millis, initialRegions]
 /// `listener`: object with `boolean onProgress(float)`; returning false cancels.
 /// Returns the SVG as UTF-8 bytes, or null when cancelled.
@@ -40,10 +40,10 @@ pub extern "system" fn Java_com_madtreasures_vektor_engine_VektorEngine_nativeVe
         let _ = env.throw_new("java/lang/IllegalArgumentException", "pixel buffer too small");
         return null;
     }
-    let mut pv = [0f32; 8];
+    let mut pv = [0f32; 9];
     let plen = env.get_array_length(&params).unwrap_or(0) as usize;
     if plen < pv.len() || env.get_float_array_region(&params, 0, &mut pv).is_err() {
-        let _ = env.throw_new("java/lang/IllegalArgumentException", "params must hold 8 floats");
+        let _ = env.throw_new("java/lang/IllegalArgumentException", "params must hold 9 floats");
         return null;
     }
     let p = Params {
@@ -55,6 +55,7 @@ pub extern "system" fn Java_com_madtreasures_vektor_engine_VektorEngine_nativeVe
         gap: pv[5],
         corner_deg: pv[6],
         premultiplied: pv[7] > 0.5,
+        upscale_to: pv[8].max(0.0) as u32,
         out_w: out_w.max(0) as u32,
         out_h: out_h.max(0) as u32,
         ..Params::default()

@@ -47,6 +47,8 @@ object VektorEngine {
      * @param pixels direct buffer with `width * height * 4` bytes in R, G, B, A order
      * @param outWidth size of the SVG coordinate system (the original image size)
      * @param premultiplied whether the color channels are premultiplied by alpha
+     * @param upscaleTo images whose longer side is smaller are enlarged internally
+     *   (at most 2x) for smoother outlines; 0 disables this
      * @return the result, or `null` if [listener] cancelled the run
      */
     fun vectorize(
@@ -58,6 +60,7 @@ object VektorEngine {
         params: TraceParams,
         premultiplied: Boolean,
         listener: ProgressListener? = null,
+        upscaleTo: Int = 0,
     ): TraceResult? {
         require(pixels.isDirect) { "pixels must be a direct ByteBuffer" }
         require(width > 0 && height > 0) { "invalid size" }
@@ -71,6 +74,7 @@ object VektorEngine {
             if (params.gapFiller) 2f else 0f,
             params.cornerDegrees,
             if (premultiplied) 1f else 0f,
+            upscaleTo.toFloat(),
         )
         val stats = IntArray(6)
         val svg = nativeVectorize(pixels, width, height, outWidth, outHeight, p, stats, listener) ?: return null

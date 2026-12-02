@@ -76,6 +76,18 @@ class VektorEngineTest {
         assertNull(result)
     }
 
+    @Test
+    fun enlargesSmallImagesButKeepsTheirCoordinates() {
+        val (w, h) = 320 to 240
+        val result = VektorEngine.vectorize(
+            testImage(w, h), w, h, w, h, TraceParams(), premultiplied = true, upscaleTo = 3500,
+        )
+        assertNotNull(result)
+        val svg = String(result!!.svg, Charsets.UTF_8)
+        assertTrue(svg.contains("viewBox=\"0 0 $w $h\""))
+        assertEquals(3, result.stats.paths)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsHeapBuffers() {
         VektorEngine.vectorize(ByteBuffer.allocate(16), 2, 2, 2, 2, TraceParams(), premultiplied = true)

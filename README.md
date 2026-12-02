@@ -16,6 +16,7 @@ CPU-Kerne nutzt.
 - Regler: Detailgrad, Kurvenglättung, Rauschfilter, Arbeitsauflösung
 - Farbverläufe (lineare Gradienten) für schattierte Flächen
 - Transparenz bleibt erhalten
+- Kleine Bilder werden intern bis 2× vergrössert, damit die Kurven glatter werden
 - SVG **speichern** oder **teilen**; das SVG behält die Pixelmasse des Originals als `viewBox`
 
 ## So arbeitet die Engine (`engine/`)
@@ -35,7 +36,8 @@ CPU-Kerne nutzt.
    aneinanderstossenden Flächen in allen Viewern verhindert. Wer sie nicht braucht,
    kann die Gruppe einfach löschen.
 
-Richtwerte (4 Kerne, Desktop): 2500 × 2500 px in ca. 1,5 s, 5000 × 5000 px in ca. 5 s.
+Richtwerte (4 Kerne, Desktop): 2500 × 2500 px in ca. 1,5 s, 3500 × 3500 px in ca. 2,7 s,
+5000 × 5000 px in ca. 5 s.
 
 ## Bauen
 
@@ -55,7 +57,7 @@ Kommandozeile zum Ausprobieren am Rechner:
 
 ```sh
 cd engine
-cargo run --release --features cli -- bild.png bild.svg --detail 0.7 --max-side 2500
+cargo run --release --features cli -- bild.png bild.svg --detail 0.7 --max-side 3500
 ```
 
 ### Signatur

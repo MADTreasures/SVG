@@ -12,7 +12,7 @@ fn main() {
     let input = PathBuf::from(&args[0]);
     let output = PathBuf::from(&args[1]);
     let mut p = Params::default();
-    let mut max_side = 3000u32;
+    let mut max_side = 3500u32;
     let mut i = 2;
     let val = |i: &mut usize| -> f32 {
         *i += 1;
@@ -54,6 +54,8 @@ fn main() {
     };
     p.out_w = ow;
     p.out_h = oh;
+    // small images are enlarged inside the engine, up to the same limit
+    p.upscale_to = max_side;
     let (w, h) = (img.width() as usize, img.height() as usize);
     let (svg, st) = vectorize(img.as_raw(), w, h, &p, &mut |_| true).expect("vectorize failed");
     std::fs::write(&output, &svg).expect("cannot write output");

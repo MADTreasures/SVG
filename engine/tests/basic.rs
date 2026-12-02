@@ -146,3 +146,28 @@ fn output_size_scales_coordinates() {
     assert!(svg.contains("d=\"M0 0h1000v1000h-1000z\""), "{svg}");
     assert!(!svg.contains("id=\"gap\""), "nothing to fill for a single shape: {svg}");
 }
+
+#[test]
+fn small_images_are_enlarged_internally_but_keep_their_coordinates() {
+    let (w, h) = (60, 40);
+    let mut img = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            let inside = (x as i32 - 30).pow(2) + (y as i32 - 20).pow(2) < 144;
+            img.extend_from_slice(if inside { &[255, 255, 255, 255] } else { &[0, 0, 0, 255] });
+        }
+    }
+    let p = Params { upscale_to: 1000, gradients: false, ..Params::default() };
+    let (svg, st) = run(&img, w, h, &p);
+    assert_eq!((st.work_w, st.work_h), (120, 80));
+    assert!(svg.contains("viewBox=\"0 0 60 40\""), "{svg}");
+    assert_eq!(st.paths, 2);
+}
+
+#[test]
+fn enlarging_keeps_flat_colors_and_size() {
+    let src = solid(7, 5, [10, 200, 30, 255]);
+    let out = vektor::resize::upscale(&src, 7, 5, 13, 10);
+    assert_eq!(out.len(), 13 * 10 * 4);
+    assert!(out.chunks(4).all(|p| p == [10, 200, 30, 255]));
+}

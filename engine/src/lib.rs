@@ -5,6 +5,7 @@ pub mod color;
 pub mod filter;
 pub mod fit;
 pub mod paint;
+pub mod resize;
 pub mod segment;
 pub mod svg;
 pub mod topo;
@@ -35,6 +36,9 @@ pub struct Params {
     pub out_h: u32,
     /// Input has premultiplied alpha (Android bitmaps).
     pub premultiplied: bool,
+    /// Images whose longer side is smaller than this are enlarged (at most 2x)
+    /// before tracing, which gives smoother outlines. 0 = never.
+    pub upscale_to: u32,
     /// Expert overrides (negative = automatic).
     pub lambda: f32,
     pub e0: f32,
@@ -62,6 +66,7 @@ impl Default for Params {
             out_w: 0,
             out_h: 0,
             premultiplied: false,
+            upscale_to: 0,
             lambda: -1.0,
             e0: -1.0,
             tol: -1.0,
@@ -122,6 +127,28 @@ pub fn vectorize(rgba: &[u8], w: usize, h: usize, params: &Params, progress: &mu
     if !progress(0.02) {
         return Err(Error::Cancelled);
     }
+
+    // the SVG keeps the coordinate system of the image that was passed in
+    let out_w = if params.out_w > 0 { params.out_w } else { w as u32 };
+    let out_h = if params.out_h > 0 { params.out_h } else { h as u32 };
+    let factor = if params.upscale_to > 0 { (params.upscale_to as f32 / w.max(h) as f32).min(2.0) } else { 1.0 };
+    let enlarged: Option<Vec<u8>> = if factor >= 1.2 {
+        let nw = ((w as f32 * factor).round() as usize).max(w);
+        let nh = ((h as f32 * factor).round() as usize).max(h);
+        let buf = resize::upscale(&rgba[..w * h * 4], w, h, nw, nh);
+        Some(buf)
+    } else {
+        None
+    };
+    let (rgba, w, h): (&[u8], usize, usize) = match &enlarged {
+        Some(buf) => {
+            let nw = ((w as f32 * factor).round() as usize).max(w);
+            let nh = ((h as f32 * factor).round() as usize).max(h);
+            (&buf[..], nw, nh)
+        }
+        None => (rgba, w, h),
+    };
+    lap("upscale");
 
     let mut img = color::to_lab(rgba, w, h, params.premultiplied);
     lap("lab");
@@ -200,8 +227,6 @@ pub fn vectorize(rgba: &[u8], w: usize, h: usize, params: &Params, progress: &mu
         }
         let _ = std::fs::write(path, buf);
     }
-    let out_w = if params.out_w > 0 { params.out_w } else { w as u32 };
-    let out_h = if params.out_h > 0 { params.out_h } else { h as u32 };
     let precision = if out_w.max(out_h) as f32 / w.max(h) as f32 > 1.5 { 1 } else { 2 };
     let svgp = svg::SvgParams { out_w, out_h, precision, stacked: params.stacked, gap: params.gap };
     let (text, st) = svg::write_svg(&topo, &geoms, &seg.regions, &paints, &svgp);

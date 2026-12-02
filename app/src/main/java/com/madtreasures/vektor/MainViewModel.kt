@@ -30,7 +30,7 @@ data class Settings(
     val preset: Preset = Preset.ILLUSTRATION,
     val params: TraceParams = presetParams(Preset.ILLUSTRATION),
     /** Longer side of the image the engine works on. */
-    val maxSide: Int = 2500,
+    val maxSide: Int = 3500,
 )
 
 fun presetParams(preset: Preset): TraceParams = when (preset) {
@@ -165,7 +165,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val loaded = img
                 // the engine needs roughly 40 bytes per pixel of native memory; refuse
                 // politely instead of being killed by the system
-                val need = loaded.width.toLong() * loaded.height * 40L
+                val longSide = maxOf(loaded.width, loaded.height)
+                val enlarge = (settings.maxSide.toFloat() / longSide).coerceAtMost(2f).let { if (it >= 1.2f) it else 1f }
+                val need = (loaded.width.toLong() * loaded.height * 40L * enlarge * enlarge).toLong()
                 if (need > availableMemory() * 0.85) throw OutOfMemoryError("needs $need bytes")
                 _state.update { it.copy(busy = Busy.TRACING, progress = 0f) }
                 val output = withContext(Dispatchers.Default) {
@@ -178,6 +180,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             loaded.pixels, loaded.width, loaded.height,
                             loaded.sourceWidth, loaded.sourceHeight,
                             settings.params, premultiplied = true, listener = listener,
+                            upscaleTo = settings.maxSide,
                         ) ?: return@withLock null
                         val rev = ++revision
                         workDir.mkdirs()
