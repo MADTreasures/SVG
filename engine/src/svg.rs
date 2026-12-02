@@ -399,8 +399,17 @@ pub fn write_svg(topo: &Topo, geoms: &[ChainGeom], regions: &[RegionModel], pain
         let wtxt = format!("{:.2}", p.gap);
         let wtxt = wtxt.trim_end_matches('0').trim_end_matches('.');
         if buckets.iter().any(|b| b.is_some()) {
-            out.push_str("<style>#gap path{vector-effect:non-scaling-stroke}</style>\n");
-            let _ = writeln!(out, "<g id=\"gap\" fill=\"none\" stroke-width=\"{}\" stroke-linejoin=\"round\">", wtxt);
+            // Viewers that understand the style rule draw the strokes at a constant
+            // screen width at every zoom. All others fall back to the attribute on the
+            // group, a width in user units that still covers the seams at 1:1.
+            let fallback = format!("{:.2}", p.gap * sx.max(1.0));
+            let fallback = fallback.trim_end_matches('0').trim_end_matches('.');
+            let _ = writeln!(
+                out,
+                "<style>@supports (vector-effect:non-scaling-stroke){{#gap path{{vector-effect:non-scaling-stroke;stroke-width:{}px}}}}</style>",
+                wtxt
+            );
+            let _ = writeln!(out, "<g id=\"gap\" fill=\"none\" stroke-width=\"{}\" stroke-linejoin=\"round\">", fallback);
             for (key, b) in buckets.iter().enumerate() {
                 if let Some(pw) = b {
                     let _ = writeln!(out, "<path stroke=\"#{:03x}\" d=\"{}\"/>", key, pw.s);
