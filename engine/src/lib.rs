@@ -66,7 +66,7 @@ impl Default for Params {
             e0: -1.0,
             tol: -1.0,
             min_area: -1,
-            sliver: 0.0,
+            sliver: 2.2,
             edge_t: 0.04,
             g0: -1.0,
             rim: 2.4,
@@ -149,7 +149,7 @@ pub fn vectorize(rgba: &[u8], w: usize, h: usize, params: &Params, progress: &mu
         linear: params.gradients,
         grad_scale: 24.0 * res,
         min_area,
-        sliver_width: params.sliver,
+        sliver_width: params.sliver * res.max(1.0),
         edge_t: params.edge_t,
     };
     let seg = {

@@ -762,7 +762,7 @@ fn dissolve_slivers(rag: &mut Rag, p: &SegParams) -> usize {
                     }
                     let ac = [cc[0] - ca[0], cc[1] - ca[1], cc[2] - ca[2]];
                     let ac2 = ac[0] * ac[0] + ac[1] * ac[1] + ac[2] * ac[2];
-                    if ac2 < 0.04 * 0.04 {
+                    if ac2 < 0.09 * 0.09 {
                         continue;
                     }
                     let ab = [cb[0] - ca[0], cb[1] - ca[1], cb[2] - ca[2]];
@@ -954,10 +954,6 @@ pub fn segment(img: &LabImage, p: &SegParams, progress: &mut dyn FnMut(f32) -> b
     if verbose {
         eprintln!("    patches {}  edges {}", count, rag.edges.len());
     }
-    let d1 = if p.sliver_width > 0.0 { dissolve_slivers(&mut rag, p) } else { 0 };
-    if verbose {
-        eprintln!("    slivers dissolved {}  -> {}", d1, alive_count(&rag));
-    }
     if !progress(0.55) {
         return Err(());
     }
@@ -978,8 +974,13 @@ pub fn segment(img: &LabImage, p: &SegParams, progress: &mut dyn FnMut(f32) -> b
     if verbose {
         eprintln!("    after min area {} -> {}", p.min_area, alive_count(&rag));
     }
+    // leftover blur fringes: thin regions whose color is a blend of the regions on
+    // both sides are absorbed by the side they resemble more
     if p.sliver_width > 0.0 {
-        dissolve_slivers(&mut rag, p);
+        let d = dissolve_slivers(&mut rag, p);
+        if verbose {
+            eprintln!("    fringes dissolved {} -> {}", d, alive_count(&rag));
+        }
     }
     if p.rim_width > 0.0 {
         let m = merge_rims(&mut rag, p.rim_width);
