@@ -1,0 +1,14 @@
+# Rust
+engine/target/
+# Gradle / Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+# native libraries are produced by cargo-ndk during the build
+app/src/main/jniLibs/
+.kotlin/
