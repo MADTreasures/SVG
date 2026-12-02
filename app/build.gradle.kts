@@ -130,5 +130,7 @@ tasks.named("preBuild") { dependsOn(cargoNdkBuild) }
 tasks.withType<Test>().configureEach {
     dependsOn(cargoHostBuild)
     systemProperty("java.library.path", File(engineDir, "target/release").absolutePath)
+    // ScreenshotTest writes its PNGs to app/build/screens
+    systemProperty("roborazzi.test.record", "true")
     maxHeapSize = "2g"
 }
