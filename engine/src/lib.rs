@@ -167,17 +167,19 @@ pub fn vectorize(rgba: &[u8], w: usize, h: usize, params: &Params, progress: &mu
         return Err(Error::Cancelled);
     }
 
+    // smoothness: tighter or looser curve fit, more or fewer corners
     let smooth = params.smoothness.clamp(0.0, 1.0);
-    let tol = if params.tol > 0.0 { params.tol } else { 0.2 + 0.8 * smooth };
+    let tol = if params.tol > 0.0 { params.tol } else { 0.2 + 1.0 * smooth };
+    let corner_deg = if params.corner_deg >= 179.0 { params.corner_deg } else { (params.corner_deg + 30.0 * (smooth - 0.5)).clamp(30.0, 120.0) };
     let fp = fit::FitParams {
         tol,
         line_tol: (tol * 0.6).min(0.5),
-        corner_deg: params.corner_deg,
+        corner_deg,
         subpixel: true,
-        smooth: 0.3 * smooth,
+        smooth: 0.15 + 0.35 * smooth,
         corner_radius: params.corner_radius * res.max(1.0),
         corners: params.corner_deg < 179.0,
-        smooth_passes: 1,
+        smooth_passes: 1 + (smooth * 2.5) as u32,
     };
     let geoms = fit::fit_chains(&topo, &seg.labels, &seg.regions, &img, &fp);
     lap("fit");

@@ -1,5 +1,6 @@
 package com.madtreasures.vektor.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -107,6 +108,9 @@ fun VektorApp(
         }
     }
 
+    // back leaves the editor before it leaves the app
+    BackHandler(enabled = state.hasImage) { viewModel.closeImage() }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -148,7 +152,7 @@ fun VektorApp(
 }
 
 @Composable
-private fun EmptyState(onPickImage: () -> Unit, onPickFile: () -> Unit) {
+internal fun EmptyState(onPickImage: () -> Unit, onPickFile: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -205,7 +209,7 @@ private fun EmptyState(onPickImage: () -> Unit, onPickFile: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Editor(
+internal fun Editor(
     state: UiState,
     onPreset: (Preset) -> Unit,
     onPreview: (TraceParams) -> Unit,

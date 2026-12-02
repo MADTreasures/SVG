@@ -1,5 +1,6 @@
 package com.madtreasures.vektor
 
+import android.app.ActivityManager
 import android.app.Application
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -161,8 +162,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     loadedMaxSide = settings.maxSide
                     _state.update { it.copy(imageName = img.displayName) }
                 }
-                _state.update { it.copy(busy = Busy.TRACING, progress = 0f) }
                 val loaded = img
+                // the engine needs roughly 40 bytes per pixel of native memory; refuse
+                // politely instead of being killed by the system
+                val need = loaded.width.toLong() * loaded.height * 40L
+                if (need > availableMemory() * 0.85) throw OutOfMemoryError("needs $need bytes")
+                _state.update { it.copy(busy = Busy.TRACING, progress = 0f) }
                 val output = withContext(Dispatchers.Default) {
                     engineLock.withLock {
                         val listener = ProgressListener { f ->
@@ -205,6 +210,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (failedLoading && _state.value.output == null) imageUri = null
             }
         }
+    }
+
+    private fun availableMemory(): Long {
+        val am = getApplication<Application>().getSystemService(ActivityManager::class.java) ?: return Long.MAX_VALUE
+        val info = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        return info.availMem
     }
 
     /** Suggested file name for the export. */

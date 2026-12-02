@@ -3,7 +3,6 @@ name = "vektor-engine"
 version = "1.0.0"
 edition = "2021"
 description = "Image to SVG vectorization engine (region segmentation, shared-boundary tracing, Bezier fitting)"
-license = "MIT"
 
 [lib]
 name = "vektor"

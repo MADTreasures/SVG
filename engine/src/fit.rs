@@ -564,6 +564,19 @@ fn sharpen_corners(pts: &[Pt], thr: f32, rmax: f32) -> (Vec<Pt>, Vec<usize>) {
     (out, corners)
 }
 
+/// Mean distance of the samples from the midpoint of their neighbours: a measure
+/// of how noisy (pixel-stepped) a traced boundary is.
+fn roughness(d: &[Pt]) -> f32 {
+    if d.len() < 3 {
+        return 0.0;
+    }
+    let mut acc = 0f32;
+    for i in 1..d.len() - 1 {
+        acc += d[i - 1].add(d[i + 1]).mul(0.5).sub(d[i]).len();
+    }
+    acc / (d.len() - 2) as f32
+}
+
 /// Light smoothing of interior polyline points (corners and ends stay fixed).
 fn smooth_run(d: &mut [Pt], amount: f32, passes: u32) {
     let n = d.len();
@@ -597,10 +610,15 @@ fn fit_open(pts_in: &[Pt], tan0: Option<Pt>, tan1: Option<Pt>, p: &FitParams) ->
             continue;
         }
         let run = &mut pts[i0..=i1];
+        // The fit may be as loose as the samples are rough: clean anti-aliased edges
+        // are followed closely, pixel staircases and noisy edges get the full tolerance.
+        let rough = roughness(run);
+        let tol = (0.14 + 3.0 * rough).min(p.tol).max(p.tol.min(0.14));
+        let local = FitParams { tol, line_tol: (0.6 * tol).min(p.line_tol).max(0.1), ..p.clone() };
         smooth_run(run, p.smooth, p.smooth_passes);
         let t1 = if i0 == 0 { tan0.unwrap_or_else(|| end_tangent(run)) } else { end_tangent(run) };
         let t2 = if i1 == n - 1 { tan1.unwrap_or_else(|| end_tangent_rev(run)) } else { end_tangent_rev(run) };
-        fit_cubic(run, t1, t2, p, &mut out, 0);
+        fit_cubic(run, t1, t2, &local, &mut out, 0);
     }
     (pts[0], out)
 }

@@ -32,6 +32,12 @@ struct PathWriter {
     s: String,
     cx: i64,
     cy: i64,
+    /// Start of the current sub-path.
+    sx: i64,
+    sy: i64,
+    /// A straight segment that has not been written yet: lets collinear runs
+    /// merge and drops the closing segment that `z` draws anyway.
+    pending: Option<(i64, i64)>,
     cmd: u8,
     div: i64,
     nodes: u32,
@@ -39,7 +45,7 @@ struct PathWriter {
 
 impl PathWriter {
     fn new(prec: u8) -> Self {
-        PathWriter { s: String::with_capacity(256), cx: 0, cy: 0, cmd: 0, div: 10i64.pow(prec as u32), nodes: 0 }
+        PathWriter { s: String::with_capacity(256), cx: 0, cy: 0, sx: 0, sy: 0, pending: None, cmd: 0, div: 10i64.pow(prec as u32), nodes: 0 }
     }
 
     fn num(&mut self, v: i64, first: bool) {
@@ -76,20 +82,44 @@ impl PathWriter {
     }
 
     fn move_to(&mut self, x: i64, y: i64) {
+        self.flush();
         self.s.push('M');
         self.cmd = b'M';
         self.num(x, true);
         self.num(y, false);
         self.cx = x;
         self.cy = y;
+        self.sx = x;
+        self.sy = y;
     }
 
     fn line_to(&mut self, x: i64, y: i64) {
+        match self.pending {
+            Some((px, py)) => {
+                // extend the pending segment when the new one continues it straight on
+                let (ax, ay) = (px - self.cx, py - self.cy);
+                let (bx, by) = (x - px, y - py);
+                if ax * by - ay * bx == 0 && ax * bx + ay * by > 0 {
+                    self.pending = Some((x, y));
+                } else {
+                    self.flush();
+                    if x != self.cx || y != self.cy {
+                        self.pending = Some((x, y));
+                    }
+                }
+            }
+            None => {
+                if x != self.cx || y != self.cy {
+                    self.pending = Some((x, y));
+                }
+            }
+        }
+    }
+
+    fn flush(&mut self) {
+        let Some((x, y)) = self.pending.take() else { return };
         let dx = x - self.cx;
         let dy = y - self.cy;
-        if dx == 0 && dy == 0 {
-            return;
-        }
         if dy == 0 {
             let f = self.op(b'h');
             self.num(dx, f);
@@ -107,6 +137,7 @@ impl PathWriter {
     }
 
     fn cubic_to(&mut self, c1: (i64, i64), c2: (i64, i64), p: (i64, i64)) {
+        self.flush();
         if p.0 == self.cx && p.1 == self.cy && c1 == p && c2 == p {
             return;
         }
@@ -123,8 +154,21 @@ impl PathWriter {
     }
 
     fn close(&mut self) {
+        // a final straight segment back to the start is implied by `z`
+        if self.pending == Some((self.sx, self.sy)) {
+            self.pending = None;
+            self.nodes += 1;
+        }
+        self.flush();
         self.s.push('z');
         self.cmd = b'z';
+        self.cx = self.sx;
+        self.cy = self.sy;
+    }
+
+    /// Finishes an open sub-path.
+    fn end(&mut self) {
+        self.flush();
     }
 }
 
@@ -350,17 +394,20 @@ pub fn write_svg(topo: &Topo, geoms: &[ChainGeom], regions: &[RegionModel], pain
                     Seg::Cubic(c1, c2, e) => pw.cubic_to(uq(c1), uq(c2), uq(e)),
                 }
             }
+            pw.end();
         }
         let wtxt = format!("{:.2}", p.gap);
         let wtxt = wtxt.trim_end_matches('0').trim_end_matches('.');
-        out.push_str("<style>#gap path{vector-effect:non-scaling-stroke}</style>\n");
-        let _ = writeln!(out, "<g id=\"gap\" fill=\"none\" stroke-width=\"{}\" stroke-linejoin=\"round\">", wtxt);
-        for (key, b) in buckets.iter().enumerate() {
-            if let Some(pw) = b {
-                let _ = writeln!(out, "<path stroke=\"#{:03x}\" d=\"{}\"/>", key, pw.s);
+        if buckets.iter().any(|b| b.is_some()) {
+            out.push_str("<style>#gap path{vector-effect:non-scaling-stroke}</style>\n");
+            let _ = writeln!(out, "<g id=\"gap\" fill=\"none\" stroke-width=\"{}\" stroke-linejoin=\"round\">", wtxt);
+            for (key, b) in buckets.iter().enumerate() {
+                if let Some(pw) = b {
+                    let _ = writeln!(out, "<path stroke=\"#{:03x}\" d=\"{}\"/>", key, pw.s);
+                }
             }
+            out.push_str("</g>\n");
         }
-        out.push_str("</g>\n");
     }
     out.push_str("<g id=\"shapes\">\n");
     for (k, &r) in order.iter().enumerate() {
