@@ -1,0 +1,244 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vektor viewer</title>
+<style>
+  :root { --bg: #111318; --ink: #fff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  .layer { position: absolute; inset: 0; overflow: hidden; }
+  .sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .sheet .paper { position: absolute; inset: 0;
+    background: repeating-conic-gradient(#d9d9de 0% 25%, #f6f6f8 0% 50%) 0 0 / 20px 20px; }
+  .sheet img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #divider { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink);
+    box-shadow: 0 0 6px rgba(0,0,0,.55); pointer-events: none; }
+  #knob { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    border-radius: 50%; background: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+  #knob::before, #knob::after { content: ""; position: absolute; top: 50%; width: 0; height: 0;
+    border: 6px solid transparent; margin-top: -6px; }
+  #knob::before { left: 7px; border-right-color: #333; }
+  #knob::after { right: 7px; border-left-color: #333; }
+  .tag { position: absolute; bottom: 14px; padding: 5px 12px; border-radius: 14px; background: rgba(0,0,0,.6);
+    color: #fff; font: 600 12px/1.2 system-ui, sans-serif; letter-spacing: .02em; pointer-events: none; }
+  #tagO { left: 14px; }
+  #tagV { right: 14px; }
+  #zoom { position: absolute; top: 12px; right: 14px; bottom: auto; opacity: 0; transition: opacity .25s; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="layO"><div class="sheet" id="shO"><div class="paper"></div><img id="imgO" alt=""></div></div>
+  <div class="layer" id="layV"><div class="sheet" id="shV"><div class="paper"></div><img id="imgV" alt=""></div></div>
+  <div id="divider"><div id="knob"></div></div>
+  <div class="tag" id="tagO">Original</div>
+  <div class="tag" id="tagV">SVG</div>
+  <div class="tag" id="zoom"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var stage = document.getElementById('stage');
+  var shO = document.getElementById('shO'), shV = document.getElementById('shV');
+  var imgO = document.getElementById('imgO'), imgV = document.getElementById('imgV');
+  var layO = document.getElementById('layO'), layV = document.getElementById('layV');
+  var divider = document.getElementById('divider');
+  var tagO = document.getElementById('tagO'), tagV = document.getElementById('tagV'), zoomTag = document.getElementById('zoom');
+
+  var st = {
+    w: 0, h: 0,            // image size in CSS px at scale 1 (SVG user units)
+    pw: 0,                 // pixel width of the raster preview
+    s: 1, tx: 0, ty: 0,    // view transform: screen = image * s + t
+    base: 1,               // scale at which the sheets are currently laid out
+    split: 0.5, mode: 'split', fit: 1
+  };
+  var commitTimer = 0, zoomTimer = 0;
+
+  function vw() { return stage.clientWidth; }
+  function vh() { return stage.clientHeight; }
+
+  function fitScale() {
+    if (!st.w || !st.h) return 1;
+    return Math.min(vw() / st.w, vh() / st.h) * 0.96;
+  }
+
+  function clamp() {
+    var min = st.fit * 0.5, max = Math.max(st.fit * 64, 16);
+    if (st.s < min) st.s = min;
+    if (st.s > max) st.s = max;
+    // keep at least a part of the image on screen
+    var iw = st.w * st.s, ih = st.h * st.s, mx = vw() * 0.5, my = vh() * 0.5;
+    st.tx = Math.min(mx, Math.max(mx - iw, st.tx));
+    st.ty = Math.min(my, Math.max(my - ih, st.ty));
+  }
+
+  // During a gesture the sheets are only transformed (cheap). Once the view rests
+  // they are laid out at the real size so the browser re-renders the SVG razor sharp.
+  function apply(commit) {
+    clamp();
+    if (commit) {
+      st.base = st.s;
+      var bw = st.w * st.base + 'px', bh = st.h * st.base + 'px';
+      shO.style.width = shV.style.width = bw;
+      shO.style.height = shV.style.height = bh;
+    }
+    var k = st.s / st.base;
+    var t = 'translate(' + st.tx + 'px,' + st.ty + 'px) scale(' + k + ')';
+    shO.style.transform = shV.style.transform = t;
+    // show real pixels of the raster once it is magnified
+    var mag = st.pw ? st.s * st.w / st.pw : st.s;
+    imgO.style.imageRendering = mag * (window.devicePixelRatio || 1) > 3 ? 'pixelated' : 'auto';
+    layout();
+    zoomTag.textContent = Math.round(st.s / st.fit * 100) + ' %';
+  }
+
+  function schedule() {
+    clearTimeout(commitTimer);
+    commitTimer = setTimeout(function () { apply(true); }, 140);
+    zoomTag.style.opacity = 1;
+    clearTimeout(zoomTimer);
+    zoomTimer = setTimeout(function () { zoomTag.style.opacity = 0; }, 900);
+  }
+
+  function layout() {
+    var x = Math.round(st.split * vw());
+    if (st.mode === 'split') {
+      layV.style.clipPath = 'inset(0 0 0 ' + x + 'px)';
+      layV.classList.remove('hidden');
+      divider.style.left = x + 'px';
+      divider.classList.remove('hidden');
+      tagO.classList.toggle('hidden', x < 90);
+      tagV.classList.toggle('hidden', vw() - x < 70);
+    } else {
+      layV.style.clipPath = 'none';
+      layV.classList.toggle('hidden', st.mode === 'original');
+      divider.classList.add('hidden');
+      tagO.classList.toggle('hidden', st.mode !== 'original');
+      tagV.classList.toggle('hidden', st.mode !== 'vector');
+    }
+  }
+
+  function reset() {
+    st.fit = fitScale();
+    st.s = st.fit;
+    st.tx = (vw() - st.w * st.s) / 2;
+    st.ty = (vh() - st.h * st.s) / 2;
+    apply(true);
+  }
+
+  function zoomAt(x, y, factor) {
+    var ns = st.s * factor;
+    var min = st.fit * 0.5, max = Math.max(st.fit * 64, 16);
+    ns = Math.min(max, Math.max(min, ns));
+    var k = ns / st.s;
+    st.tx = x - (x - st.tx) * k;
+    st.ty = y - (y - st.ty) * k;
+    st.s = ns;
+  }
+
+  // ---- gestures -----------------------------------------------------------
+  var pointers = {}, count = 0, dragSplit = false, last = null, lastTap = 0, lastTapPos = null, moved = false;
+
+  function gestureState() {
+    var ids = Object.keys(pointers);
+    if (ids.length === 1) { var p = pointers[ids[0]]; return { x: p.x, y: p.y, d: 0 }; }
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) };
+  }
+
+  stage.addEventListener('pointerdown', function (e) {
+    stage.setPointerCapture(e.pointerId);
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    count = Object.keys(pointers).length;
+    moved = false;
+    if (count === 1) {
+      var sx = st.split * vw();
+      dragSplit = st.mode === 'split' && Math.abs(e.clientX - sx) < 28;
+    } else {
+      dragSplit = false;
+    }
+    last = gestureState();
+  });
+
+  stage.addEventListener('pointermove', function (e) {
+    if (!pointers[e.pointerId]) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (dragSplit) {
+      st.split = Math.min(1, Math.max(0, e.clientX / vw()));
+      moved = true;
+      layout();
+      return;
+    }
+    var g = gestureState();
+    if (Math.abs(g.x - last.x) + Math.abs(g.y - last.y) > 3) moved = true;
+    st.tx += g.x - last.x;
+    st.ty += g.y - last.y;
+    if (g.d > 0 && last.d > 0) zoomAt(g.x, g.y, g.d / last.d);
+    last = g;
+    apply(false);
+    schedule();
+  });
+
+  function up(e) {
+    if (!pointers[e.pointerId]) return;
+    delete pointers[e.pointerId];
+    count = Object.keys(pointers).length;
+    if (count > 0) { last = gestureState(); return; }
+    if (!moved && !dragSplit) {
+      var now = Date.now();
+      if (now - lastTap < 320 && lastTapPos && Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y) < 40) {
+        // double tap: zoom in, or back to fit when already zoomed
+        if (st.s > st.fit * 1.5) { reset(); } else { zoomAt(e.clientX, e.clientY, 4); apply(true); }
+        lastTap = 0;
+      } else {
+        lastTap = now;
+        lastTapPos = { x: e.clientX, y: e.clientY };
+      }
+    }
+    dragSplit = false;
+  }
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.002));
+    apply(false);
+    schedule();
+  }, { passive: false });
+
+  window.addEventListener('resize', function () {
+    if (!st.w) return;
+    var wasFit = Math.abs(st.s - st.fit) < 1e-6;
+    st.fit = fitScale();
+    if (wasFit) reset(); else apply(true);
+  });
+
+  // ---- API used by the app --------------------------------------------------
+  window.viewer = {
+    // o: { orig, svg, w, h, pw } - w/h are the SVG's size, pw the pixel width of the raster preview
+    load: function (o) {
+      var same = st.w === o.w && st.h === o.h;
+      st.w = o.w; st.h = o.h; st.pw = o.pw || o.w;
+      if (o.orig && imgO.getAttribute('src') !== o.orig) imgO.src = o.orig;
+      if (o.svg) {
+        imgV.onload = function () { if (window.Android && Android.onRendered) Android.onRendered(); };
+        imgV.src = o.svg;
+      }
+      if (!same) reset(); else apply(true);
+    },
+    setMode: function (m) { st.mode = m; layout(); },
+    setLabels: function (a, b) { tagO.textContent = a; tagV.textContent = b; },
+    reset: reset,
+    state: function () { return JSON.stringify(st); }
+  };
+  layout();
+  if (window.Android && Android.onViewerReady) Android.onViewerReady();
+})();
+</script>
+</body>
+</html>

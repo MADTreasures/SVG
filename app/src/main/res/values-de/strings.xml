@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_target_label">In SVG umwandeln</string>
+
+    <string name="empty_title">Jedes Bild in ein sauberes SVG umwandeln</string>
+    <string name="empty_body">Flächen und glatte Kurven statt Pixel – scharf in jeder Grösse. Alles wird direkt auf dem Gerät berechnet.</string>
+    <string name="pick_image">Bild auswählen</string>
+    <string name="pick_file">Dateien durchsuchen</string>
+    <string name="empty_hint">Tipp: Du kannst ein Bild auch aus der Galerie direkt mit Vektor teilen.</string>
+
+    <string name="mode_compare">Vergleich</string>
+    <string name="mode_vector">SVG</string>
+    <string name="mode_original">Original</string>
+    <string name="label_original">Original</string>
+    <string name="label_vector">SVG</string>
+
+    <string name="working_loading">Bild wird geladen …</string>
+    <string name="working_tracing">Vektorisiere … %1$d %%</string>
+    <string name="stats">%1$s Flächen · %2$s Knoten · %3$s · %4$s s</string>
+    <string name="stats_resolution">Vektorisiert bei %1$d × %2$d px</string>
+
+    <string name="preset_illustration">Illustration</string>
+    <string name="preset_photo">Foto</string>
+    <string name="preset_logo">Logo / Grafik</string>
+    <string name="preset_max">Maximales Detail</string>
+    <string name="preset_custom">Eigene</string>
+
+    <string name="detail">Detailgrad</string>
+    <string name="detail_hint">Mehr Details bedeuten mehr Flächen und eine grössere Datei.</string>
+    <string name="smoothness">Kurvenglättung</string>
+    <string name="denoise">Rauschfilter</string>
+    <string name="gradients">Farbverläufe</string>
+    <string name="gradients_hint">Schattierte Flächen mit Verläufen statt harten Stufen füllen.</string>
+    <string name="stacked">Flächen stapeln</string>
+    <string name="stacked_hint">Flächen überlappen statt Löcher zu haben – einfacher zu bearbeiten.</string>
+    <string name="gap_filler">Fugenfüller</string>
+    <string name="gap_filler_hint">Verhindert feine Haarlinien zwischen Flächen in allen Programmen.</string>
+    <string name="resolution">Arbeitsauflösung</string>
+    <string name="resolution_value">%1$d px</string>
+    <string name="advanced">Erweitert</string>
+
+    <string name="save">Speichern</string>
+    <string name="share">Teilen</string>
+    <string name="new_image">Neues Bild</string>
+    <string name="reset_view">Ansicht zurücksetzen</string>
+    <string name="saved">SVG gespeichert</string>
+    <string name="error_load">Dieses Bild konnte nicht geöffnet werden.</string>
+    <string name="error_trace">Vektorisierung fehlgeschlagen: %1$s</string>
+    <string name="error_save">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="error_memory">Zu wenig Speicher für diese Auflösung. Wähle eine kleinere Arbeitsauflösung.</string>
+    <string name="share_title">SVG teilen</string>
+</resources>

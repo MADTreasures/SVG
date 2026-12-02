@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Bezier curve with its anchor points and handles: the pen tool motif. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- filled shape under the curve -->
+    <path
+        android:fillColor="#7C6CF2"
+        android:pathData="M30,72 C30,44 50,34 78,36 L78,72 Z" />
+    <!-- handles -->
+    <path
+        android:pathData="M30,72 L30,46 M78,36 L56,34"
+        android:strokeColor="#9FE8D8"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <!-- the curve -->
+    <path
+        android:pathData="M30,72 C30,44 50,34 78,36"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <!-- handle knobs -->
+    <path
+        android:fillColor="#9FE8D8"
+        android:pathData="M30,46m-3.4,0a3.4,3.4 0,1 1,6.8 0a3.4,3.4 0,1 1,-6.8 0 M56,34m-3.4,0a3.4,3.4 0,1 1,6.8 0a3.4,3.4 0,1 1,-6.8 0" />
+    <!-- anchor points -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M25,67h10v10h-10z M73,31h10v10h-10z" />
+    <path
+        android:fillColor="#1F1B3A"
+        android:pathData="M27.6,69.6h4.8v4.8h-4.8z M75.6,33.6h4.8v4.8h-4.8z" />
+</vector>

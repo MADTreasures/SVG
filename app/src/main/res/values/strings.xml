@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vektor</string>
+    <string name="share_target_label">Convert to SVG</string>
+
+    <string name="empty_title">Turn any image into a clean SVG</string>
+    <string name="empty_body">Shapes and smooth curves instead of pixels – sharp at every size. Everything is computed on this device.</string>
+    <string name="pick_image">Choose image</string>
+    <string name="pick_file">Browse files</string>
+    <string name="empty_hint">Tip: you can also share an image from your gallery straight to Vektor.</string>
+
+    <string name="mode_compare">Compare</string>
+    <string name="mode_vector">SVG</string>
+    <string name="mode_original">Original</string>
+    <string name="label_original">Original</string>
+    <string name="label_vector">SVG</string>
+
+    <string name="working_loading">Loading image…</string>
+    <string name="working_tracing">Vectorizing… %1$d %%</string>
+    <string name="stats">%1$s shapes · %2$s nodes · %3$s · %4$s s</string>
+    <string name="stats_resolution">Traced at %1$d × %2$d px</string>
+
+    <string name="preset_illustration">Illustration</string>
+    <string name="preset_photo">Photo</string>
+    <string name="preset_logo">Logo / flat</string>
+    <string name="preset_max">Maximum detail</string>
+    <string name="preset_custom">Custom</string>
+
+    <string name="detail">Detail</string>
+    <string name="detail_hint">More detail means more shapes and a larger file.</string>
+    <string name="smoothness">Curve smoothing</string>
+    <string name="denoise">Noise filter</string>
+    <string name="gradients">Color gradients</string>
+    <string name="gradients_hint">Fill shaded areas with gradients instead of flat steps.</string>
+    <string name="stacked">Stack shapes</string>
+    <string name="stacked_hint">Shapes overlap instead of having holes – easier to edit.</string>
+    <string name="gap_filler">Gap filler</string>
+    <string name="gap_filler_hint">Hides hairline seams between shapes in all viewers.</string>
+    <string name="resolution">Working resolution</string>
+    <string name="resolution_value">%1$d px</string>
+    <string name="advanced">Advanced</string>
+
+    <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="new_image">New image</string>
+    <string name="reset_view">Reset view</string>
+    <string name="saved">SVG saved</string>
+    <string name="error_load">This image could not be opened.</string>
+    <string name="error_trace">Vectorization failed: %1$s</string>
+    <string name="error_save">The file could not be saved.</string>
+    <string name="error_memory">Not enough memory for this resolution. Try a lower working resolution.</string>
+    <string name="share_title">Share SVG</string>
+</resources>
